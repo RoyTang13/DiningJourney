@@ -48,12 +48,12 @@ class DiningJourneyModulesTest extends TestCase
             'email' => 'explorer@example.test',
             'password' => 'secret-password',
             'password_confirmation' => 'secret-password',
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('login'));
 
         $user = User::where('email', 'explorer@example.test')->firstOrFail();
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
 
-        $this->put('/preferences', [
+        $this->actingAs($user)->put('/preferences', [
             'travel_interests' => ['culture', 'city views'],
             'dining_interests' => ['malaysian', 'halal'],
             'dining_location' => 'Bukit Bintang',
@@ -64,6 +64,89 @@ class DiningJourneyModulesTest extends TestCase
         $this->assertSame(['malaysian', 'halal'], $user->fresh()->dining_interests);
         $this->assertSame('Bukit Bintang', $user->fresh()->dining_location);
         $this->assertSame(2, $user->fresh()->budget);
+    }
+
+    public function test_login_follows_the_user_lookup_password_verification_and_session_flow(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'login@example.test',
+            'password' => 'correct-password',
+        ]);
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'correct-password',
+        ])->assertRedirect(route('home'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_shows_the_diagrammed_error_branches(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'known@example.test',
+            'password' => 'correct-password',
+        ]);
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => 'missing@example.test',
+                'password' => 'any-password',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'No account was found for that email address.']);
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'wrong-password',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email' => 'The password is incorrect.']);
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => 'not-an-email',
+                'password' => '',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['email', 'password']);
+    }
+
+    public function test_registration_reports_an_existing_email_and_keeps_the_user_logged_out(): void
+    {
+        User::factory()->create(['email' => 'registered@example.test']);
+
+        $this->from(route('register'))
+            ->post(route('register.store'), [
+                'name' => 'Another Explorer',
+                'email' => 'registered@example.test',
+                'password' => 'secret-password',
+                'password_confirmation' => 'secret-password',
+            ])
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors(['email' => 'An account already exists for that email address.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_forgot_password_reports_an_unknown_email(): void
+    {
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => 'missing@example.test'])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHasErrors(['email' => 'No account was found for that email address.']);
+    }
+
+    public function test_logout_invalidates_the_session_and_redirects_to_login(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
     }
 
     public function test_recommendations_use_interests_and_budget(): void
