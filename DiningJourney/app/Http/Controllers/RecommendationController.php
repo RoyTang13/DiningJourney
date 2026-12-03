@@ -3,40 +3,93 @@
 namespace App\Http\Controllers;
 
 use App\Models\Place;
+use App\Services\RestaurantRecommendationService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RecommendationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, RestaurantRecommendationService $restaurantRecommendationService): View
     {
         $type = $request->query('type', 'attraction');
         abort_unless(in_array($type, ['attraction', 'restaurant'], true), 404);
 
         $user = $request->user();
+
+        if ($type === 'restaurant') {
+            $intendedDiningAt = $this->getIntendedDiningAt($request);
+            $places = $user !== null && $intendedDiningAt !== null
+                ? $restaurantRecommendationService->generate($user, $intendedDiningAt)
+                : collect();
+
+            return view('recommendations.index', [
+                'places' => $places,
+                'type' => $type,
+                'title' => 'Restaurant Recommendations',
+                'personalized' => $user !== null && $intendedDiningAt !== null,
+                'intendedDiningAt' => $intendedDiningAt,
+                'requiresIntendedDiningTime' => $user !== null && $intendedDiningAt === null,
+            ]);
+        }
+
         $interests = collect($type === 'attraction'
             ? ($user?->travel_interests ?? [])
-            : ($user?->dining_interests ?? []))
+            : [])
             ->map(fn (string $interest): string => Str::lower($interest));
-        $location = $type === 'restaurant' ? $user?->dining_location : null;
-        $budget = $type === 'restaurant' ? $user?->budget : null;
 
         $places = Place::where('type', $type)->get()
-            ->filter(fn (Place $place): bool => ! $budget || ! $place->price_level || $place->price_level <= $budget)
-            ->sortByDesc(function (Place $place) use ($interests, $location): int {
+            ->sortByDesc(function (Place $place) use ($interests): int {
                 $tags = collect($place->tags)->map(fn (string $tag): string => Str::lower($tag));
                 $interestScore = $tags->intersect($interests)->count() * 10;
-                $locationScore = $location && Str::contains(Str::lower($place->area), Str::lower($location)) ? 5 : 0;
 
-                return $interestScore + $locationScore + (int) round((float) $place->rating);
+                return $interestScore + (int) round((float) $place->rating);
             })->take(6);
 
         return view('recommendations.index', [
             'places' => $places,
             'type' => $type,
-            'title' => $type === 'attraction' ? 'Attraction Recommendations' : 'Restaurant Recommendations',
-            'personalized' => $user !== null && ($interests->isNotEmpty() || $location || $budget),
+            'title' => 'Attraction Recommendations',
+            'personalized' => $user !== null && $interests->isNotEmpty(),
+            'intendedDiningAt' => null,
+            'requiresIntendedDiningTime' => false,
         ]);
+    }
+
+    public function generateRestaurant(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'intended_dining_at' => ['required', 'date_format:Y-m-d\\TH:i'],
+        ]);
+
+        $intendedDiningAt = Carbon::createFromFormat(
+            'Y-m-d\\TH:i',
+            $data['intended_dining_at'],
+            'Asia/Kuala_Lumpur',
+        );
+
+        if ($intendedDiningAt->lessThanOrEqualTo(now('Asia/Kuala_Lumpur'))) {
+            return back()
+                ->withErrors(['intended_dining_at' => 'Choose a future dining date and time.'])
+                ->withInput();
+        }
+
+        $request->session()->put(
+            'restaurant_recommendation.intended_dining_at',
+            $intendedDiningAt->format('Y-m-d H:i:s'),
+        );
+
+        return redirect()->route('recommendations.index', ['type' => 'restaurant']);
+    }
+
+    private function getIntendedDiningAt(Request $request): ?Carbon
+    {
+        $value = $request->session()->get('restaurant_recommendation.intended_dining_at');
+
+        return is_string($value)
+            ? Carbon::createFromFormat('Y-m-d H:i:s', $value, 'Asia/Kuala_Lumpur')
+            : null;
     }
 }

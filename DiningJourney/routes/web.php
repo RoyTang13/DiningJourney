@@ -9,6 +9,7 @@ use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\RecommendationController;
+use App\Http\Controllers\SelectedAttractionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PlaceController::class, 'home'])->name('home');
@@ -31,6 +32,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/selected-attractions', [SelectedAttractionController::class, 'index'])->name('selected-attractions.index');
+    Route::post('/selected-attractions/{place}', [SelectedAttractionController::class, 'store'])->name('selected-attractions.store');
+    Route::delete('/selected-attractions/{place}', [SelectedAttractionController::class, 'destroy'])->name('selected-attractions.destroy');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
     Route::patch('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
@@ -38,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
     Route::get('/preferences', [PreferenceController::class, 'edit'])->name('preferences.edit');
     Route::put('/preferences', [PreferenceController::class, 'update'])->name('preferences.update');
+    Route::post('/recommendations/restaurants', [RecommendationController::class, 'generateRestaurant'])->name('recommendations.restaurants.generate');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('/favorites/{place}', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
 });

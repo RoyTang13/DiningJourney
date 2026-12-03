@@ -42,6 +42,7 @@
                         <div class="profile-menu-dropdown" id="profile-menu-dropdown" hidden>
                             <a href="{{ route('profile.edit') }}">My Profile</a>
                             <a href="{{ route('favorites.index') }}">My Favourites</a>
+                            <a href="{{ route('selected-attractions.index') }}">My Attraction List</a>
                             <form class="profile-menu-logout" action="{{ route('logout') }}" method="post">
                                 @csrf
                                 <button type="submit">Logout</button>

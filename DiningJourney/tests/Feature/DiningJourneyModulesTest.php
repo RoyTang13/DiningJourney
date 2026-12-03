@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Place;
+use App\Models\RestaurantOperatingHour;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -149,27 +150,43 @@ class DiningJourneyModulesTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_recommendations_use_interests_and_budget(): void
+    public function test_restaurant_recommendations_apply_interests_budget_and_confirmed_operating_hours(): void
     {
         $user = User::factory()->create([
             'dining_interests' => ['malaysian'],
             'budget' => 1,
         ]);
-        Place::factory()->create([
+        $localNasiLemak = Place::factory()->create([
             'type' => 'restaurant',
             'name' => 'Local Nasi Lemak',
             'tags' => ['malaysian'],
             'price_level' => 1,
         ]);
-        Place::factory()->create([
+        $premiumDining = Place::factory()->create([
             'type' => 'restaurant',
             'name' => 'Premium Dining',
             'tags' => ['malaysian'],
             'price_level' => 4,
         ]);
 
+        RestaurantOperatingHour::factory()->for($localNasiLemak)->create([
+            'day_of_week' => 3,
+            'opens_at' => '09:00:00',
+            'closes_at' => '22:00:00',
+        ]);
+        RestaurantOperatingHour::factory()->for($premiumDining)->create([
+            'day_of_week' => 3,
+            'opens_at' => '09:00:00',
+            'closes_at' => '22:00:00',
+        ]);
+
         $this->actingAs($user)
-            ->get('/recommendations?type=restaurant')
+            ->post(route('recommendations.restaurants.generate'), [
+                'intended_dining_at' => '2026-12-10T19:00',
+            ])
+            ->assertRedirect(route('recommendations.index', ['type' => 'restaurant']));
+
+        $this->get('/recommendations?type=restaurant')
             ->assertOk()
             ->assertSee('Local Nasi Lemak')
             ->assertDontSee('Premium Dining');

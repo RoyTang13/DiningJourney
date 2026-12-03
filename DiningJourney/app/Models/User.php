@@ -63,6 +63,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Place::class, 'favorites')->withTimestamps();
     }
 
+    public function selectedAttractions(): BelongsToMany
+    {
+        return $this->belongsToMany(Place::class, 'selected_attractions')->withTimestamps();
+    }
+
     public function isAdmin(): bool
     {
         return (bool) $this->is_admin;

@@ -22,6 +22,12 @@
                     <a class="filled-button" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $place->latitude }},{{ $place->longitude }}" target="_blank" rel="noopener noreferrer">Get directions →</a>
                 @endif
                 @auth
+                    @if ($place->type === 'attraction')
+                        <form action="{{ route('selected-attractions.store', $place) }}" method="post">
+                            @csrf
+                            <button class="outline-button" type="submit">Add to attraction list</button>
+                        </form>
+                    @endif
                     <form class="detail-favorite" action="{{ route('favorites.toggle', $place) }}" method="post">
                         @csrf
                         <button class="outline-button" type="submit">Save to favourites</button>
