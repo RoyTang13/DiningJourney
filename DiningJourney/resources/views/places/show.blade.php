@@ -11,6 +11,14 @@
                 <h1>{{ $place->name }}</h1>
                 <p class="detail-rating"><span>★</span> {{ number_format((float) $place->rating, 1) }} · {{ number_format($place->review_count) }} reviews</p>
                 <p>{{ $place->description }}</p>
+                @if ($place->type === 'restaurant')
+                    <h2>Signature dishes</h2>
+                    @forelse ($place->signatureDishes as $dish)
+                        <p>{{ $dish->name }}@if ($dish->price !== null) — RM {{ number_format((float) $dish->price, 2) }}@endif</p>
+                    @empty
+                        <p>No signature dishes available.</p>
+                    @endforelse
+                @endif
                 <dl class="place-facts">
                     <div><dt>Area</dt><dd>{{ $place->area }}</dd></div>
                     <div><dt>Address</dt><dd>{{ $place->address }}</dd></div>

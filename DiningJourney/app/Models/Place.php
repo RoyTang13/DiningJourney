@@ -45,6 +45,11 @@ class Place extends Model
         return $this->hasMany(RestaurantOperatingHour::class);
     }
 
+    public function signatureDishes(): HasMany
+    {
+        return $this->hasMany(RestaurantSignatureDish::class);
+    }
+
     /**
      * Determine whether confirmed operating hours cover a Kuala Lumpur date and time.
      * Restaurants with no relevant schedule are intentionally treated as unavailable.

@@ -66,6 +66,10 @@ class PlaceController extends Controller
 
     public function show(Place $place): View
     {
+        if ($place->type === 'restaurant') {
+            $place->load('signatureDishes');
+        }
+
         return view('places.show', ['place' => $place]);
     }
 

@@ -48,6 +48,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+    Route::post('/restaurants/{place}/dishes', [AdminPlaceController::class, 'storeDish'])->whereNumber('place')->name('dishes.store');
+    Route::put('/restaurants/{place}/dishes/{dish}', [AdminPlaceController::class, 'updateDish'])->whereNumber('place')->whereNumber('dish')->name('dishes.update');
+    Route::delete('/restaurants/{place}/dishes/{dish}', [AdminPlaceController::class, 'destroyDish'])->whereNumber('place')->whereNumber('dish')->name('dishes.destroy');
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');

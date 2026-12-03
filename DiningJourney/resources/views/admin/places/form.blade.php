@@ -50,4 +50,33 @@
             <a class="outline-button" href="{{ route('admin.places.index', $type) }}">Cancel</a>
         </div>
     </form>
+    @if ($editing && $type === 'restaurant')
+        <section>
+            <h2>Signature dishes</h2>
+            <p>Enter information verified against a reliable source. Leave the price blank if unknown.</p>
+            @foreach ($place->signatureDishes as $dish)
+                <form class="admin-form" method="post" action="{{ route('admin.dishes.update', [$place->id, $dish->id]) }}">
+                    @csrf
+                    @method('put')
+                    <label>Dish name <input name="name" value="{{ $dish->name }}" maxlength="255" required></label>
+                    <label>Price (RM) <input name="price" type="number" min="0" max="99999999.99" step="0.01" value="{{ $dish->price }}"></label>
+                    <label>Source URL <input name="source_url" type="url" maxlength="2048" value="{{ $dish->source_url }}"></label>
+                    <button class="filled-button" type="submit">Update dish</button>
+                </form>
+                <form method="post" action="{{ route('admin.dishes.destroy', [$place->id, $dish->id]) }}">
+                    @csrf
+                    @method('delete')
+                    <button class="outline-button" type="submit">Remove {{ $dish->name }}</button>
+                </form>
+            @endforeach
+            <form class="admin-form" method="post" action="{{ route('admin.dishes.store', $place->id) }}">
+                @csrf
+                <h3>Add signature dish</h3>
+                <label>Dish name <input name="name" maxlength="255" required></label>
+                <label>Price (RM) <input name="price" type="number" min="0" max="99999999.99" step="0.01"></label>
+                <label>Source URL <input name="source_url" type="url" maxlength="2048"></label>
+                <button class="filled-button" type="submit">Add dish</button>
+            </form>
+        </section>
+    @endif
 @endsection

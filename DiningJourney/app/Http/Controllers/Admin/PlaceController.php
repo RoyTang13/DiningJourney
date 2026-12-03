@@ -85,6 +85,39 @@ class PlaceController extends Controller
         return back()->with('status', "{$name} deleted.");
     }
 
+    public function storeDish(Request $request, int $place): RedirectResponse
+    {
+        $restaurant = Place::where('type', 'restaurant')->findOrFail($place);
+        $restaurant->signatureDishes()->create($this->validatedDish($request));
+
+        return back()->with('status', 'Signature dish added.');
+    }
+
+    public function updateDish(Request $request, int $place, int $dish): RedirectResponse
+    {
+        $restaurant = Place::where('type', 'restaurant')->findOrFail($place);
+        $restaurant->signatureDishes()->findOrFail($dish)->update($this->validatedDish($request));
+
+        return back()->with('status', 'Signature dish updated.');
+    }
+
+    public function destroyDish(int $place, int $dish): RedirectResponse
+    {
+        $restaurant = Place::where('type', 'restaurant')->findOrFail($place);
+        $restaurant->signatureDishes()->findOrFail($dish)->delete();
+
+        return back()->with('status', 'Signature dish removed.');
+    }
+
+    private function validatedDish(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+            'source_url' => ['nullable', 'url:http,https', 'max:2048'],
+        ]) + ['price' => null, 'source_url' => null];
+    }
+
     /**
      * @return array<string, mixed>
      */
