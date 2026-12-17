@@ -248,7 +248,13 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
         ]);
-        $user->update($data);
+        try {
+            $user->update($data);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return back()->withInput()->withErrors(['profile' => 'Your profile could not be updated. Please try again.']);
+        }
 
         return back()->with('status', 'Profile updated.');
     }

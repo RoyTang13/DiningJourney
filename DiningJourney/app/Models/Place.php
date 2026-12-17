@@ -30,6 +30,32 @@ class Place extends Model
         ];
     }
 
+    /**
+     * Return the illustrative Malaysian Ringgit price used for a price level.
+     *
+     * @return array<int, string>
+     */
+    public static function budgetOptions(): array
+    {
+        return [
+            1 => 'RM 15 · Budget',
+            2 => 'RM 30 · Moderate',
+            3 => 'RM 60 · Premium',
+            4 => 'RM 120 · Luxury',
+        ];
+    }
+
+    public function demoPrice(): ?int
+    {
+        return match ($this->price_level) {
+            1 => 15,
+            2 => 30,
+            3 => 60,
+            4 => 120,
+            default => null,
+        };
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

@@ -22,8 +22,8 @@
                 <dl class="place-facts">
                     <div><dt>Area</dt><dd>{{ $place->area }}</dd></div>
                     <div><dt>Address</dt><dd>{{ $place->address }}</dd></div>
-                    @if ($place->price_level)
-                        <div><dt>Budget</dt><dd>{{ str_repeat('$', $place->price_level) }}</dd></div>
+                    @if ($place->demoPrice() !== null)
+                        <div><dt>Demo price</dt><dd>RM {{ number_format($place->demoPrice(), 2) }}</dd></div>
                     @endif
                 </dl>
                 @if ($place->latitude && $place->longitude)

@@ -10,6 +10,9 @@
             <p>{{ $type === 'restaurant' ? 'Choose a future dining date and time. Restaurants without confirmed operating hours are not recommended.' : ($personalized ? 'Your interests are used to rank these places.' : 'Set your preferences to get suggestions selected for you.') }}</p>
             @auth
                 <a class="outline-button" href="{{ route('preferences.edit') }}">Edit preferences</a>
+                @if ($type === 'attraction')
+                    <a class="outline-button" href="{{ route('personal-trip.index') }}">Generate personal trip</a>
+                @endif
             @else
                 <a class="outline-button" href="{{ route('register') }}">Create an account for personalised suggestions</a>
             @endauth

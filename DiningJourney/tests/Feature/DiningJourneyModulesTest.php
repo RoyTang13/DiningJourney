@@ -7,6 +7,7 @@ use App\Models\RestaurantOperatingHour;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -152,6 +153,7 @@ class DiningJourneyModulesTest extends TestCase
 
     public function test_restaurant_recommendations_apply_interests_budget_and_confirmed_operating_hours(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-03 12:00:00', 'Asia/Kuala_Lumpur'));
         $user = User::factory()->create([
             'dining_interests' => ['malaysian'],
             'budget' => 1,
@@ -307,13 +309,16 @@ class DiningJourneyModulesTest extends TestCase
 
     public function test_restaurants_can_be_compared_side_by_side(): void
     {
-        $first = Place::factory()->create(['type' => 'restaurant', 'name' => 'First Restaurant']);
-        $second = Place::factory()->create(['type' => 'restaurant', 'name' => 'Second Restaurant']);
+        $first = Place::factory()->create(['type' => 'restaurant', 'name' => 'First Restaurant', 'price_level' => 1]);
+        $second = Place::factory()->create(['type' => 'restaurant', 'name' => 'Second Restaurant', 'price_level' => 2]);
 
-        $this->get(route('places.compare', ['places' => [$first->id, $second->id]]))
+        $this->actingAs(User::factory()->create())->get(route('places.compare', ['places' => [$first->id, $second->id]]))
             ->assertOk()
             ->assertSee($first->name)
-            ->assertSee($second->name);
+            ->assertSee($second->name)
+            ->assertSee('RM 15.00')
+            ->assertSee('RM 30.00')
+            ->assertDontSee('$$');
     }
 
     public function test_signed_in_user_can_change_their_password(): void

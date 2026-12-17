@@ -98,6 +98,7 @@ class RestaurantOperatingHoursTest extends TestCase
 
     public function test_restaurant_recommendations_require_authentication_and_do_not_relax_a_budget(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-03 12:00:00', 'Asia/Kuala_Lumpur'));
         $this->post(route('recommendations.restaurants.generate'), [
             'intended_dining_at' => '2026-12-10T19:00',
         ])->assertRedirect(route('login'));

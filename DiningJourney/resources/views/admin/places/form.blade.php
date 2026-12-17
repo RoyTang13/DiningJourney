@@ -33,10 +33,10 @@
             <label class="form-span-2">Image URL or public path <input name="image_path" value="{{ old('image_path', $place->image_path) }}" maxlength="2048" placeholder="/images/place.jpg or https://..." required><small>Use an https:// URL or a file under public/images.</small></label>
             <label>Rating (0–5) <input name="rating" type="number" min="0" max="5" step="0.1" value="{{ old('rating', $place->rating) }}" required></label>
             <label>Review count <input name="review_count" type="number" min="0" step="1" value="{{ old('review_count', $place->review_count ?? 0) }}" required></label>
-            <label>Price level
+            <label>Demo price range
                 <select name="price_level">
                     <option value="">Not listed</option>
-                    @foreach ([1 => '$ · Budget', 2 => '$$ · Moderate', 3 => '$$$ · Premium', 4 => '$$$$ · Luxury'] as $level => $label)
+                    @foreach (\App\Models\Place::budgetOptions() as $level => $label)
                         <option value="{{ $level }}" @selected((string) old('price_level', $place->price_level) === (string) $level)>{{ $label }}</option>
                     @endforeach
                 </select>

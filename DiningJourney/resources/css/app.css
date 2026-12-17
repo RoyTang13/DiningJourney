@@ -502,6 +502,9 @@ button, input { font: inherit; }
     font-size: 14px;
 }
 .content-page { min-height: 55vh; padding: 56px max(6vw, 22px) 72px; }
+.attraction-map { height: 420px; max-width: 100%; margin: 20px 0; background: #eee; }
+[data-route-form] { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+[data-route-form] input, [data-route-form] select { padding: 10px; max-width: 100%; }
 .page-heading { max-width: 850px; margin: 0 auto 30px; text-align: center; }
 .page-heading h1, .account-form h1, .detail-copy h1 {
     margin: 0 0 12px;

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\FilesystemException;
 
 class ProfilePhotoController extends Controller
 {
@@ -27,13 +29,26 @@ class ProfilePhotoController extends Controller
 
         $user = $request->user();
         $oldPath = $user->profile_photo_path;
-        $path = $validated['photo']->store("profile-photos/{$user->id}", 'public');
+        try {
+            $path = $validated['photo']->store("profile-photos/{$user->id}", 'public');
+        } catch (FilesystemException $exception) {
+            report($exception);
+
+            return response()->json(['message' => 'The profile photo could not be saved. Please try again.'], 500);
+        }
 
         if (! is_string($path) || $path === '') {
             return response()->json(['message' => 'The profile photo could not be saved. Please try again.'], 500);
         }
 
-        if (! $user->forceFill(['profile_photo_path' => $path])->save()) {
+        try {
+            $saved = $user->forceFill(['profile_photo_path' => $path])->save();
+        } catch (QueryException $exception) {
+            report($exception);
+            $saved = false;
+        }
+
+        if (! $saved) {
             Storage::disk('public')->delete($path);
 
             return response()->json(['message' => 'Your profile could not be updated. Please try again.'], 500);

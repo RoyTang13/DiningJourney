@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Place;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\PlaceDiscoveryService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -19,37 +21,59 @@ class PlaceController extends Controller
         ]);
     }
 
-    public function index(string $type, Request $request): View
+    public function index(Request $request, PlaceDiscoveryService $discovery, string $type): View|RedirectResponse
     {
         abort_unless(in_array($type, ['attraction', 'restaurant'], true), 404);
 
-        $places = Place::query()
-            ->where('type', $type)
-            ->when($request->filled('q'), function (Builder $query) use ($request): void {
-                $term = trim((string) $request->query('q'));
-                $query->where(function (Builder $query) use ($term): void {
-                    $query->where('name', 'like', "%{$term}%")
-                        ->orWhere('category', 'like', "%{$term}%")
-                        ->orWhere('area', 'like', "%{$term}%")
-                        ->orWhere('description', 'like', "%{$term}%");
-                });
-            })
-            ->when($request->filled('category'), fn (Builder $query) => $query->where('category', $request->query('category')))
-            ->when($request->filled('location'), fn (Builder $query) => $query->where('area', 'like', '%'.trim((string) $request->query('location')).'%'))
-            ->when($request->filled('budget'), function (Builder $query) use ($request): void {
-                $query->where(function (Builder $query) use ($request): void {
-                    $query->whereNull('price_level')->orWhere('price_level', '<=', (int) $request->query('budget'));
-                });
-            })
-            ->orderByDesc('rating')
-            ->paginate(9)
-            ->withQueryString();
+        if ($type === 'attraction') {
+            $validator = Validator::make($request->query(), [
+                'q' => ['nullable', 'string', 'max:120'],
+                'category' => ['nullable', 'string', 'max:100'],
+                'location' => ['nullable', 'string', 'max:150'],
+                'budget' => ['nullable', 'integer', 'between:1,4'],
+            ], [
+                'q.string' => 'Please enter a valid search term of up to 120 characters.',
+                'q.max' => 'Please enter a valid search term of up to 120 characters.',
+            ]);
+
+            if ($validator->fails()) {
+                $validFilters = collect($request->query())
+                    ->only(['q', 'category', 'location', 'budget'])
+                    ->except(array_keys($validator->errors()->messages()))
+                    ->all();
+
+                return redirect()->route('places.attractions', $validFilters)->withErrors($validator);
+            }
+        }
+
+        $filters = [];
+        foreach (['q', 'category', 'location', 'budget'] as $filter) {
+            $filters[$filter] = $request->filled($filter) ? $request->query($filter) : null;
+        }
+
+        try {
+            $places = $discovery->search($type, $filters)
+                ->paginate(9)
+                ->withQueryString();
+            $categories = Place::where('type', $type)->select('category')->distinct()->orderBy('category')->pluck('category');
+            $retrievalFailed = false;
+        } catch (QueryException $exception) {
+            if ($type !== 'attraction') {
+                throw $exception;
+            }
+
+            report($exception);
+            $places = null;
+            $categories = collect();
+            $retrievalFailed = true;
+        }
 
         return view('places.index', [
             'places' => $places,
             'type' => $type,
             'title' => $type === 'attraction' ? 'Explore Attractions' : 'Discover Restaurants',
-            'categories' => Place::where('type', $type)->select('category')->distinct()->orderBy('category')->pluck('category'),
+            'categories' => $categories,
+            'retrievalFailed' => $retrievalFailed,
         ]);
     }
 

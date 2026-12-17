@@ -18,7 +18,7 @@
                         <div><dt>Rating</dt><dd>★ {{ number_format((float) $place->rating, 1) }} ({{ number_format($place->review_count) }} reviews)</dd></div>
                         <div><dt>Cuisine / type</dt><dd>{{ $place->category }}</dd></div>
                         <div><dt>Area</dt><dd>{{ $place->area }}</dd></div>
-                        <div><dt>Price</dt><dd>{{ $place->price_level ? str_repeat('$', $place->price_level) : 'Not listed' }}</dd></div>
+                        <div><dt>Demo price</dt><dd>{{ $place->demoPrice() !== null ? 'RM '.number_format($place->demoPrice(), 2) : 'Not listed' }}</dd></div>
                     </dl>
                     <a class="outline-button" href="{{ route('places.show', $place) }}">View details</a>
                 </article>
