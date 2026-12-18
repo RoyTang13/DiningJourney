@@ -31,6 +31,10 @@
             <label class="form-span-2">Address <input name="address" value="{{ old('address', $place->address) }}" maxlength="500" required></label>
             <label class="form-span-2">Description <textarea name="description" rows="4" maxlength="5000" required>{{ old('description', $place->description) }}</textarea></label>
             <label class="form-span-2">Image URL or public path <input name="image_path" value="{{ old('image_path', $place->image_path) }}" maxlength="2048" placeholder="/images/place.jpg or https://..." required><small>Use an https:// URL or a file under public/images.</small></label>
+            <label class="form-span-2">Official or visitor website <input name="official_website" type="url" value="{{ old('official_website', $place->official_website) }}" maxlength="2048" placeholder="https://example.com"></label>
+            <label>Website link label <input name="official_website_label" value="{{ old('official_website_label', $place->official_website_label) }}" maxlength="80" placeholder="Official website"></label>
+            <label>Wikipedia URL <input name="wikipedia_url" type="url" value="{{ old('wikipedia_url', $place->wikipedia_url) }}" maxlength="2048" placeholder="https://en.wikipedia.org/..."></label>
+            <label class="form-span-2">TripAdvisor URL <input name="tripadvisor_url" type="url" value="{{ old('tripadvisor_url', $place->tripadvisor_url) }}" maxlength="2048" placeholder="https://www.tripadvisor.com/..."></label>
             <label>Rating (0–5) <input name="rating" type="number" min="0" max="5" step="0.1" value="{{ old('rating', $place->rating) }}" required></label>
             <label>Review count <input name="review_count" type="number" min="0" step="1" value="{{ old('review_count', $place->review_count ?? 0) }}" required></label>
             <label>Demo price range

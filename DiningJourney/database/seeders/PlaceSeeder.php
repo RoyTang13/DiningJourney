@@ -15,51 +15,6 @@ class PlaceSeeder extends Seeder
     {
         $places = [
             [
-                'type' => 'attraction',
-                'name' => 'Petronas Twin Towers',
-                'category' => 'Culture & Heritage',
-                'area' => 'Kuala Lumpur City Centre',
-                'address' => 'Petronas Twin Towers, Kuala Lumpur City Centre, 50088 Kuala Lumpur',
-                'description' => 'Visit the iconic twin skyscrapers, explore the skybridge, and enjoy panoramic views of Kuala Lumpur.',
-                'image_path' => '/images/kuala-lumpur-skyline.jpg',
-                'rating' => 4.8,
-                'review_count' => 12000,
-                'price_level' => 2,
-                'tags' => ['architecture', 'culture', 'city views', 'family'],
-                'latitude' => 3.1579,
-                'longitude' => 101.7116,
-            ],
-            [
-                'type' => 'attraction',
-                'name' => 'Batu Caves',
-                'category' => 'Nature & Parks',
-                'area' => 'Gombak, Selangor',
-                'address' => 'Batu Caves, 68100 Batu Caves, Selangor',
-                'description' => 'Climb the colourful staircase to a limestone cave complex and one of the region’s best-known Hindu shrines.',
-                'image_path' => 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=900&q=85',
-                'rating' => 4.7,
-                'review_count' => 8000,
-                'price_level' => 1,
-                'tags' => ['culture', 'temple', 'outdoor', 'photography'],
-                'latitude' => 3.2379,
-                'longitude' => 101.6840,
-            ],
-            [
-                'type' => 'attraction',
-                'name' => 'Kuala Lumpur Tower',
-                'category' => 'Entertainment',
-                'area' => 'Kuala Lumpur',
-                'address' => '2 Jalan Punchak, Off Jalan P. Ramlee, 50250 Kuala Lumpur',
-                'description' => 'Take in sweeping city views from the observation deck of one of Kuala Lumpur’s signature landmarks.',
-                'image_path' => 'https://images.unsplash.com/photo-1516306580123-e6e52b1b7b5f?auto=format&fit=crop&w=900&q=85',
-                'rating' => 4.6,
-                'review_count' => 6000,
-                'price_level' => 2,
-                'tags' => ['architecture', 'city views', 'family', 'photography'],
-                'latitude' => 3.1528,
-                'longitude' => 101.7038,
-            ],
-            [
                 'type' => 'restaurant',
                 'name' => 'Jalan Alor Food Street',
                 'category' => 'Street Food',
@@ -110,5 +65,7 @@ class PlaceSeeder extends Seeder
             $slug = Str::slug($place['name']);
             Place::updateOrCreate(['slug' => $slug], $place + ['slug' => $slug]);
         }
+
+        $this->call(AttractionSeeder::class);
     }
 }

@@ -13,7 +13,8 @@ use Illuminate\Support\Carbon;
 
 #[Fillable([
     'type', 'name', 'slug', 'category', 'area', 'address', 'description',
-    'image_path', 'rating', 'review_count', 'price_level', 'tags', 'latitude', 'longitude',
+    'image_path', 'photo_gallery', 'official_website', 'official_website_label', 'wikipedia_url', 'tripadvisor_url',
+    'rating', 'review_count', 'price_level', 'tags', 'latitude', 'longitude',
 ])]
 class Place extends Model
 {
@@ -24,6 +25,7 @@ class Place extends Model
     {
         return [
             'tags' => 'array',
+            'photo_gallery' => 'array',
             'rating' => 'decimal:1',
             'price_level' => 'integer',
             'latitude' => 'float',
@@ -55,6 +57,39 @@ class Place extends Model
             4 => 120,
             default => null,
         };
+    }
+
+    /**
+     * Return valid, credited external photos configured for the place.
+     *
+     * @return list<array{url: string, alt: string, credit: string, source_url: string, license: string, license_url: string}>
+     */
+    public function galleryPhotos(): array
+    {
+        return collect($this->photo_gallery ?? [])
+            ->filter(static function (mixed $photo): bool {
+                if (! is_array($photo) || ! isset($photo['url'], $photo['source_url'])) {
+                    return false;
+                }
+
+                return is_string($photo['url'])
+                    && is_string($photo['source_url'])
+                    && in_array(parse_url($photo['url'], PHP_URL_SCHEME), ['http', 'https'], true)
+                    && in_array(parse_url($photo['source_url'], PHP_URL_SCHEME), ['http', 'https'], true);
+            })
+            ->map(static fn (array $photo): array => [
+                'url' => $photo['url'],
+                'alt' => is_string($photo['alt'] ?? null) ? $photo['alt'] : '',
+                'credit' => is_string($photo['credit'] ?? null) ? $photo['credit'] : 'Wikimedia Commons contributor',
+                'source_url' => $photo['source_url'],
+                'license' => is_string($photo['license'] ?? null) ? $photo['license'] : '',
+                'license_url' => is_string($photo['license_url'] ?? null)
+                    && in_array(parse_url($photo['license_url'], PHP_URL_SCHEME), ['http', 'https'], true)
+                    ? $photo['license_url']
+                    : '',
+            ])
+            ->values()
+            ->all();
     }
 
     public function hasValidCoordinates(): bool

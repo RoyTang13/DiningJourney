@@ -39,6 +39,22 @@ class PlaceDetailsTest extends TestCase
         $this->get('/place/unknown-place')->assertNotFound();
     }
 
+    public function test_attraction_details_ignore_invalid_gallery_entries_and_keep_the_primary_image(): void
+    {
+        $place = Place::factory()->create([
+            'type' => 'attraction',
+            'image_path' => '/images/primary-attraction.jpg',
+            'photo_gallery' => [[
+                'url' => 'javascript:alert(1)',
+                'source_url' => 'https://example.test/photo-source',
+            ]],
+        ]);
+
+        $this->get(route('places.show', $place))->assertOk()
+            ->assertSee('src="/images/primary-attraction.jpg"', false)
+            ->assertDontSee('Photo gallery');
+    }
+
     public function test_saved_place_details_offer_to_remove_it_from_favourites(): void
     {
         $user = User::factory()->create();
