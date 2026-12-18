@@ -142,6 +142,7 @@ class SelectedAttractionController extends Controller
     private function orderedAttractions(User $user): BelongsToMany
     {
         return $user->selectedAttractions()
+            ->withFavoriteStatus($user)
             ->where('type', 'attraction')
             ->orderByRaw('CASE WHEN selected_attractions.visit_order IS NULL THEN 1 ELSE 0 END')
             ->orderByPivot('visit_order')

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\PlaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -56,6 +57,13 @@ class Place extends Model
         };
     }
 
+    public function hasValidCoordinates(): bool
+    {
+        return $this->latitude !== null && $this->longitude !== null
+            && abs($this->latitude) <= 90
+            && abs($this->longitude) <= 180;
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';
@@ -64,6 +72,17 @@ class Place extends Model
     public function favoritedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'favorites')->withTimestamps();
+    }
+
+    public function scopeWithFavoriteStatus(Builder $query, ?User $user): Builder
+    {
+        if ($user === null) {
+            return $query;
+        }
+
+        return $query->withExists([
+            'favoritedBy as is_favorited' => fn (Builder $favorites): Builder => $favorites->whereKey($user),
+        ]);
     }
 
     public function operatingHours(): HasMany

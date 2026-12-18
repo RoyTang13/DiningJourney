@@ -40,7 +40,7 @@ class RecommendationController extends Controller
             : [])
             ->map(fn (string $interest): string => Str::lower($interest));
 
-        $places = Place::where('type', $type)->get()
+        $places = Place::query()->withFavoriteStatus($user)->where('type', $type)->get()
             ->sortByDesc(function (Place $place) use ($interests): int {
                 $tags = collect($place->tags)->map(fn (string $tag): string => Str::lower($tag));
                 $interestScore = $tags->intersect($interests)->count() * 10;

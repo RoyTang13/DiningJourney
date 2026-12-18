@@ -21,6 +21,9 @@
                 <a href="{{ route('places.attractions') }}">Attractions</a>
                 <a href="{{ route('places.restaurants') }}">Restaurants</a>
                 <a href="{{ route('recommendations.index') }}">Recommendations</a>
+                @auth
+                    <a href="{{ route('personal-trip.index') }}">Plan a trip</a>
+                @endauth
             </div>
             <div class="nav-actions @auth has-profile-menu @endauth">
                 @auth
@@ -43,6 +46,7 @@
                             <a href="{{ route('profile.edit') }}">My Profile</a>
                             <a href="{{ route('favorites.index') }}">My Favourites</a>
                             <a href="{{ route('selected-attractions.index') }}">My Attraction List</a>
+                            <a href="{{ route('personal-trip.index') }}">Plan a trip</a>
                             <form class="profile-menu-logout" action="{{ route('logout') }}" method="post">
                                 @csrf
                                 <button type="submit">Logout</button>
@@ -85,6 +89,7 @@
                     <a href="{{ route('profile.edit') }}">Profile</a>
                     <a href="{{ route('preferences.edit') }}">Preferences</a>
                     <a href="{{ route('favorites.index') }}">My Favourites</a>
+                    <a href="{{ route('personal-trip.index') }}">Plan a trip</a>
                 @else
                     <a href="{{ route('login') }}">Login</a>
                     <a href="{{ route('register') }}">Create an account</a>

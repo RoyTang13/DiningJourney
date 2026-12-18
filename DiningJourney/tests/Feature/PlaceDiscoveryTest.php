@@ -35,6 +35,51 @@ class PlaceDiscoveryTest extends TestCase
             ->assertViewHas('places', fn (LengthAwarePaginator $places): bool => $places->modelKeys() === [$match->id]);
     }
 
+    public function test_default_attraction_list_paginates_in_stable_rating_and_id_order(): void
+    {
+        $attractions = Place::factory()->count(10)->create(['type' => 'attraction', 'rating' => 4.5]);
+        Place::factory()->create(['type' => 'restaurant', 'rating' => 5]);
+
+        $this->get(route('places.attractions'))->assertOk()
+            ->assertViewHas('places', fn (LengthAwarePaginator $places): bool => $places->currentPage() === 1
+                && $places->lastPage() === 2
+                && $places->modelKeys() === $attractions->take(9)->modelKeys());
+        $this->get(route('places.attractions', ['page' => 2]))->assertOk()
+            ->assertViewHas('places', fn (LengthAwarePaginator $places): bool => $places->currentPage() === 2
+                && $places->modelKeys() === [$attractions->last()->id]);
+    }
+
+    public function test_attraction_filter_pagination_retains_the_search_keyword(): void
+    {
+        $attractions = Place::factory()->count(10)->create(['type' => 'attraction', 'name' => 'Gallery Attraction', 'rating' => 4.5]);
+
+        $this->get(route('places.attractions', ['q' => 'Gallery', 'page' => 2]))->assertOk()
+            ->assertSee('q=Gallery', false)
+            ->assertViewHas('places', fn (LengthAwarePaginator $places): bool => $places->currentPage() === 2
+                && $places->modelKeys() === [$attractions->last()->id]);
+    }
+
+    public function test_attraction_filters_combine_keyword_category_location_and_budget(): void
+    {
+        $match = Place::factory()->create(['type' => 'attraction', 'name' => 'Heritage Gallery', 'category' => 'Culture', 'area' => 'Central KL', 'price_level' => 2]);
+        Place::factory()->create(['type' => 'attraction', 'name' => 'Heritage Premium', 'category' => 'Culture', 'area' => 'Central KL', 'price_level' => 4]);
+        Place::factory()->create(['type' => 'attraction', 'name' => 'Heritage Outside', 'category' => 'Culture', 'area' => 'Other', 'price_level' => 1]);
+        Place::factory()->create(['type' => 'restaurant', 'name' => 'Heritage Restaurant', 'category' => 'Culture', 'area' => 'Central KL', 'price_level' => 1]);
+
+        $this->get(route('places.attractions', ['q' => 'Heritage', 'category' => 'Culture', 'location' => 'Central', 'budget' => 2]))
+            ->assertOk()
+            ->assertViewHas('places', fn (LengthAwarePaginator $places): bool => $places->modelKeys() === [$match->id]);
+    }
+
+    public function test_attraction_search_explains_when_no_places_match(): void
+    {
+        Place::factory()->create(['type' => 'attraction', 'name' => 'Batu Caves']);
+
+        $this->get(route('places.attractions', ['q' => 'No Match']))->assertOk()
+            ->assertSee('0 places found')
+            ->assertSee('No places matched those filters. Try changing your search.');
+    }
+
     public function test_invalid_attraction_search_returns_feedback_instead_of_a_server_error(): void
     {
         $this->followingRedirects()->get('/attractions?q%5B%5D=test&location=Central')

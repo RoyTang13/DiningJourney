@@ -73,7 +73,7 @@ if (photoInput instanceof HTMLInputElement
     const uploadForm = document.querySelector('#profile-photo-upload');
     const avatar = document.querySelector('[data-profile-photo]');
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    const maxFileSize = 10 * 1024 * 1024;
+    const maxFileSize = 5 * 1024 * 1024;
     let cropper = null;
     let selectedPhotoUrl = null;
 
@@ -112,7 +112,7 @@ if (photoInput instanceof HTMLInputElement
             return;
         }
         if (file.size > maxFileSize) {
-            setFeedback(photoFeedback, 'Choose an image that is 10 MB or smaller.', true);
+            setFeedback(photoFeedback, 'Choose an image that is 5 MB or smaller.', true);
             return;
         }
 

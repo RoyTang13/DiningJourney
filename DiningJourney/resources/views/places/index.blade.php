@@ -7,9 +7,9 @@
         <div class="page-heading">
             <p class="eyebrow">Kuala Lumpur</p>
             <h1>{{ $title }}</h1>
-            <p>Search local places, narrow the list by area, type, and budget.</p>
+            <p>Search local places, then narrow the list by category, area, and budget.</p>
         </div>
-        @if ($type === 'attraction' && $errors->any())
+        @if ($errors->any())
             <div class="form-errors" role="alert">{{ $errors->first() }}</div>
         @endif
         <form class="filter-form" action="{{ route('places.'.($type === 'attraction' ? 'attractions' : 'restaurants')) }}" method="get">
@@ -32,12 +32,12 @@
                 </select>
             </label>
             <button class="filled-button" type="submit">Apply filters</button>
-            @if ($type === 'attraction' && (request()->filled('category') || request()->filled('location') || request()->filled('budget')))
-                <a class="outline-button" href="{{ route('places.attractions', request()->filled('q') ? ['q' => request('q')] : []) }}">Clear filters</a>
+            @if (request()->filled('category') || request()->filled('location') || request()->filled('budget'))
+                <a class="outline-button" href="{{ route('places.'.($type === 'attraction' ? 'attractions' : 'restaurants'), request()->filled('q') ? ['q' => request('q')] : []) }}">Clear filters</a>
             @endif
         </form>
         @if ($retrievalFailed)
-            <div class="form-errors" role="alert">Unable to load attractions. Please try again.</div>
+            <div class="form-errors" role="alert">Unable to load {{ $type === 'attraction' ? 'attractions' : 'restaurants' }}. Please try again.</div>
         @else
             <p class="result-count">{{ $places->total() }} {{ $places->total() === 1 ? 'place' : 'places' }} found</p>
             @if ($type === 'restaurant')

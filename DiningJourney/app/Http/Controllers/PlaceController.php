@@ -13,11 +13,13 @@ use Illuminate\View\View;
 
 class PlaceController extends Controller
 {
-    public function home(): View
+    public function home(Request $request): View
     {
+        $user = $request->user();
+
         return view('welcome', [
-            'attractions' => Place::where('type', 'attraction')->orderByDesc('rating')->take(3)->get(),
-            'restaurants' => Place::where('type', 'restaurant')->orderByDesc('rating')->take(3)->get(),
+            'attractions' => Place::query()->withFavoriteStatus($user)->where('type', 'attraction')->orderByDesc('rating')->orderBy('id')->take(3)->get(),
+            'restaurants' => Place::query()->withFavoriteStatus($user)->where('type', 'restaurant')->orderByDesc('rating')->orderBy('id')->take(3)->get(),
         ]);
     }
 
@@ -25,25 +27,29 @@ class PlaceController extends Controller
     {
         abort_unless(in_array($type, ['attraction', 'restaurant'], true), 404);
 
-        if ($type === 'attraction') {
-            $validator = Validator::make($request->query(), [
-                'q' => ['nullable', 'string', 'max:120'],
-                'category' => ['nullable', 'string', 'max:100'],
-                'location' => ['nullable', 'string', 'max:150'],
-                'budget' => ['nullable', 'integer', 'between:1,4'],
-            ], [
-                'q.string' => 'Please enter a valid search term of up to 120 characters.',
-                'q.max' => 'Please enter a valid search term of up to 120 characters.',
-            ]);
+        $validator = Validator::make($request->query(), [
+            'q' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'location' => ['nullable', 'string', 'max:150'],
+            'budget' => ['nullable', 'integer', 'between:1,4'],
+        ], [
+            'q.string' => 'Please enter a valid search term of up to 120 characters.',
+            'q.max' => 'Please enter a valid search term of up to 120 characters.',
+            'category.string' => 'Please choose a valid category of up to 100 characters.',
+            'category.max' => 'Please choose a valid category of up to 100 characters.',
+            'location.string' => 'Please enter a valid area of up to 150 characters.',
+            'location.max' => 'Please enter a valid area of up to 150 characters.',
+            'budget.integer' => 'Please choose a valid budget tier.',
+            'budget.between' => 'Please choose a budget tier from RM 15 to RM 120.',
+        ]);
 
-            if ($validator->fails()) {
-                $validFilters = collect($request->query())
-                    ->only(['q', 'category', 'location', 'budget'])
-                    ->except(array_keys($validator->errors()->messages()))
-                    ->all();
+        if ($validator->fails()) {
+            $validFilters = collect($request->query())
+                ->only(['q', 'category', 'location', 'budget'])
+                ->except(array_keys($validator->errors()->messages()))
+                ->all();
 
-                return redirect()->route('places.attractions', $validFilters)->withErrors($validator);
-            }
+            return redirect()->route("places.{$type}s", $validFilters)->withErrors($validator);
         }
 
         $filters = [];
@@ -52,16 +58,12 @@ class PlaceController extends Controller
         }
 
         try {
-            $places = $discovery->search($type, $filters)
+            $places = $discovery->search($type, $filters, $request->user())
                 ->paginate(9)
                 ->withQueryString();
             $categories = Place::where('type', $type)->select('category')->distinct()->orderBy('category')->pluck('category');
             $retrievalFailed = false;
         } catch (QueryException $exception) {
-            if ($type !== 'attraction') {
-                throw $exception;
-            }
-
             report($exception);
             $places = null;
             $categories = collect();
@@ -88,8 +90,10 @@ class PlaceController extends Controller
         return redirect()->route($route, ['q' => $filters['q'] ?? null]);
     }
 
-    public function show(Place $place): View
+    public function show(Request $request, Place $place): View
     {
+        $place = Place::query()->withFavoriteStatus($request->user())->whereKey($place)->firstOrFail();
+
         if ($place->type === 'restaurant') {
             $place->load('signatureDishes');
         }

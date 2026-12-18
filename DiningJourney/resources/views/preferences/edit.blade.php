@@ -4,8 +4,6 @@
 
 @section('content')
     @php
-        $travelOptions = ['culture', 'architecture', 'city views', 'family', 'outdoor', 'photography', 'nature', 'history'];
-        $diningOptions = ['malaysian', 'local food', 'street food', 'halal', 'vegetarian', 'seafood', 'cafe', 'buffet'];
         $wasSubmitted = old('_preferences_form') === '1';
         $selectedTravel = old('travel_interests', $wasSubmitted ? [] : ($user->travel_interests ?? []));
         $selectedDining = old('dining_interests', $wasSubmitted ? [] : ($user->dining_interests ?? []));

@@ -23,6 +23,7 @@ class RestaurantRecommendationService
         $budget = $user->budget;
 
         return Place::query()
+            ->withFavoriteStatus($user)
             ->where('type', 'restaurant')
             ->with('operatingHours')
             ->get()

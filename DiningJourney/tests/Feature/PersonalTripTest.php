@@ -4,8 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Place;
 use App\Models\User;
+use App\Services\PersonalTripCandidates;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 use Tests\TestCase;
 
 class PersonalTripTest extends TestCase
@@ -26,6 +30,23 @@ class PersonalTripTest extends TestCase
         $user->update(['travel_interests' => ['culture']]);
         Place::factory()->create(['type' => 'attraction', 'tags' => ['culture']]);
         $this->get(route('personal-trip.index'))->assertSee('Google Maps is not configured');
+    }
+
+    public function test_trip_page_explains_when_candidate_retrieval_fails(): void
+    {
+        $user = User::factory()->create(['travel_interests' => ['culture']]);
+        $this->app->instance(PersonalTripCandidates::class, new class extends PersonalTripCandidates
+        {
+            public function find(array $interests, ?int $budget): Collection
+            {
+                throw new QueryException('sqlite', 'select * from "places"', [], new PDOException('Simulated candidate failure'));
+            }
+        });
+
+        $this->actingAs($user)->get(route('personal-trip.index'))
+            ->assertOk()
+            ->assertSee('Unable to load trip attractions. Please try again.')
+            ->assertDontSee('No suitable attractions with locations match your interests and budget.');
     }
 
     public function test_candidates_match_interests_locations_and_optional_budget(): void

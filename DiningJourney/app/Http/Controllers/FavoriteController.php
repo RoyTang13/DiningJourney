@@ -12,7 +12,7 @@ class FavoriteController extends Controller
     public function index(Request $request): View
     {
         return view('favorites.index', [
-            'places' => $request->user()->favoritePlaces()->orderBy('name')->paginate(9),
+            'places' => $request->user()->favoritePlaces()->select('places.*')->selectRaw('1 as is_favorited')->orderBy('places.name')->orderBy('places.id')->paginate(9),
         ]);
     }
 

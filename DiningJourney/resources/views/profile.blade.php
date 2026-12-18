@@ -21,7 +21,7 @@
             </div>
             <div class="profile-photo-copy">
                 <h2 id="profile-photo-heading">Profile photo</h2>
-                <p>Choose a JPG, PNG, or WEBP image (up to 10 MB).</p>
+                <p>Choose a JPG, PNG, or WEBP image (up to 5 MB).</p>
                 <button class="outline-button" type="button" data-open-photo-editor>Edit Profile Photo</button>
                 <p class="profile-photo-feedback" data-photo-feedback role="status" aria-live="polite"></p>
             </div>

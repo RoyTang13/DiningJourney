@@ -26,8 +26,10 @@
                         <div><dt>Demo price</dt><dd>RM {{ number_format($place->demoPrice(), 2) }}</dd></div>
                     @endif
                 </dl>
-                @if ($place->latitude && $place->longitude)
+                @if ($place->hasValidCoordinates())
                     <a class="filled-button" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ $place->latitude }},{{ $place->longitude }}" target="_blank" rel="noopener noreferrer">Get directions →</a>
+                @else
+                    <p class="empty-state" role="status">Directions are unavailable because this place has no valid location.</p>
                 @endif
                 @auth
                     @if ($place->type === 'attraction')
@@ -38,7 +40,7 @@
                     @endif
                     <form class="detail-favorite" action="{{ route('favorites.toggle', $place) }}" method="post">
                         @csrf
-                        <button class="outline-button" type="submit">Save to favourites</button>
+                        <button class="outline-button" type="submit">{{ $place->is_favorited ? 'Remove from favourites' : 'Save to favourites' }}</button>
                     </form>
                 @else
                     <a class="outline-button" href="{{ route('login') }}">Login to save this place</a>

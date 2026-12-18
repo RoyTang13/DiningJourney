@@ -1,4 +1,5 @@
 <article class="place-card">
+    @php($isFavorited = (bool) ($place->is_favorited ?? false))
     <a class="card-image" href="{{ route('places.show', $place) }}">
         <img src="{{ $place->image_path }}" alt="{{ $place->name }}" loading="lazy">
         <span class="place-category">{{ $place->category }}</span>
@@ -6,8 +7,8 @@
     @auth
         <form class="favorite-form" action="{{ route('favorites.toggle', $place) }}" method="post">
             @csrf
-            <button class="heart-button {{ auth()->user()->favoritePlaces()->whereKey($place->id)->exists() ? 'active' : '' }}" type="submit" aria-label="Toggle {{ $place->name }} in favourites">
-                {{ auth()->user()->favoritePlaces()->whereKey($place->id)->exists() ? '♥' : '♡' }}
+            <button class="heart-button {{ $isFavorited ? 'active' : '' }}" type="submit" aria-label="Toggle {{ $place->name }} in favourites">
+                {{ $isFavorited ? '♥' : '♡' }}
             </button>
         </form>
     @else

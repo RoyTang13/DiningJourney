@@ -74,6 +74,8 @@ class DiningJourneyModulesTest extends TestCase
             'email' => 'login@example.test',
             'password' => 'correct-password',
         ]);
+        $this->get(route('login'))->assertOk();
+        $sessionIdBeforeLogin = $this->app->make('session.store')->getId();
 
         $this->post(route('login.store'), [
             'email' => $user->email,
@@ -81,6 +83,7 @@ class DiningJourneyModulesTest extends TestCase
         ])->assertRedirect(route('home'));
 
         $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($sessionIdBeforeLogin, $this->app->make('session.store')->getId());
     }
 
     public function test_login_shows_the_diagrammed_error_branches(): void
@@ -132,6 +135,20 @@ class DiningJourneyModulesTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_registration_rejects_invalid_input_without_creating_an_account(): void
+    {
+        $this->from(route('register'))->post(route('register.store'), [
+            'name' => '',
+            'email' => 'not-an-email',
+            'password' => 'short',
+            'password_confirmation' => 'different',
+        ])->assertRedirect(route('register'))
+            ->assertSessionHasErrors(['name', 'email', 'password']);
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertGuest();
+    }
+
     public function test_forgot_password_reports_an_unknown_email(): void
     {
         $this->from(route('password.request'))
@@ -144,9 +161,13 @@ class DiningJourneyModulesTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)->withSession([
+            'temporary_state' => 'must-not-survive-logout',
+        ])
             ->post(route('logout'))
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('temporary_state')
+            ->assertSessionHas('_token', fn (?string $token): bool => is_string($token) && $token !== '');
 
         $this->assertGuest();
     }
@@ -266,6 +287,7 @@ class DiningJourneyModulesTest extends TestCase
         $this->assertSame('photo-owner@example.test', $user->fresh()->email);
         $this->get(route('profile.edit'))
             ->assertOk()
+            ->assertSee('up to 5 MB')
             ->assertSee(Storage::disk('public')->url($savedPath), false);
     }
 
@@ -298,6 +320,22 @@ class DiningJourneyModulesTest extends TestCase
             ->assertJsonValidationErrors('photo');
 
         $this->assertNull($user->fresh()->profile_photo_path);
+    }
+
+    public function test_profile_photo_upload_rejects_images_smaller_than_the_cropper_output(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson(route('profile.photo'), [
+                'photo' => UploadedFile::fake()->image('small.jpg', 32, 32),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['photo' => 'The cropped photo must be at least 64 × 64 pixels.']);
+
+        $this->assertNull($user->fresh()->profile_photo_path);
+        $this->assertSame([], Storage::disk('public')->allFiles("profile-photos/{$user->id}"));
     }
 
     public function test_profile_photo_upload_requires_authentication(): void

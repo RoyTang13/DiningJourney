@@ -69,6 +69,42 @@ class PreferenceWorkflowTest extends TestCase
         $this->assertSame(2, $user->fresh()->budget);
     }
 
+    public function test_unknown_travel_interest_is_rejected_without_changing_saved_preferences(): void
+    {
+        $user = User::factory()->create(['travel_interests' => ['culture'], 'dining_interests' => ['malaysian'], 'dining_location' => 'Central', 'budget' => 2]);
+
+        $this->actingAs($user)->followingRedirects()->from(route('preferences.edit'))->put(route('preferences.update'), [
+            '_preferences_form' => '1',
+            'travel_interests' => ['unknown'],
+            'dining_interests' => ['malaysian'],
+            'dining_location' => 'Changed',
+            'budget' => 3,
+        ])->assertOk()->assertSee('Choose a valid travel interest.');
+
+        $this->assertSame(['culture'], $user->fresh()->travel_interests);
+        $this->assertSame(['malaysian'], $user->fresh()->dining_interests);
+        $this->assertSame('Central', $user->fresh()->dining_location);
+        $this->assertSame(2, $user->fresh()->budget);
+    }
+
+    public function test_unknown_dining_interest_is_rejected_without_changing_saved_preferences(): void
+    {
+        $user = User::factory()->create(['travel_interests' => ['culture'], 'dining_interests' => ['malaysian'], 'dining_location' => 'Central', 'budget' => 2]);
+
+        $this->actingAs($user)->followingRedirects()->from(route('preferences.edit'))->put(route('preferences.update'), [
+            '_preferences_form' => '1',
+            'travel_interests' => ['culture'],
+            'dining_interests' => ['unknown'],
+            'dining_location' => 'Changed',
+            'budget' => 3,
+        ])->assertOk()->assertSee('Choose a valid dining interest.');
+
+        $this->assertSame(['culture'], $user->fresh()->travel_interests);
+        $this->assertSame(['malaysian'], $user->fresh()->dining_interests);
+        $this->assertSame('Central', $user->fresh()->dining_location);
+        $this->assertSame(2, $user->fresh()->budget);
+    }
+
     public function test_database_save_failure_shows_feedback_and_keeps_existing_preferences(): void
     {
         if (DB::getDriverName() !== 'sqlite') {

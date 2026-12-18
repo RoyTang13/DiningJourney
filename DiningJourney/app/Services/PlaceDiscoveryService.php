@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Place;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class PlaceDiscoveryService
@@ -11,9 +12,10 @@ class PlaceDiscoveryService
      * @param  array{q: mixed, category: mixed, location: mixed, budget: mixed}  $filters
      * @return Builder<Place>
      */
-    public function search(string $type, array $filters): Builder
+    public function search(string $type, array $filters, ?User $user = null): Builder
     {
         return Place::query()
+            ->withFavoriteStatus($user)
             ->where('type', $type)
             ->when($filters['q'] !== null, function (Builder $query) use ($filters): void {
                 $term = trim((string) $filters['q']);
@@ -31,6 +33,7 @@ class PlaceDiscoveryService
                     $query->whereNull('price_level')->orWhere('price_level', '<=', (int) $filters['budget']);
                 });
             })
-            ->orderByDesc('rating');
+            ->orderByDesc('rating')
+            ->orderBy('id');
     }
 }

@@ -17,12 +17,14 @@ class ProfilePhotoController extends Controller
                 'required',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
+                'extensions:jpg,jpeg,png,webp',
                 'max:5120',
                 'dimensions:min_width=64,min_height=64,max_width=2048,max_height=2048',
             ],
         ], [
             'photo.image' => 'Choose a valid JPG, PNG, or WEBP image.',
             'photo.mimes' => 'Profile photos must be JPG, PNG, or WEBP.',
+            'photo.extensions' => 'Profile photos must use a JPG, PNG, or WEBP filename.',
             'photo.max' => 'The cropped photo must be 5 MB or smaller.',
             'photo.dimensions' => 'The cropped photo must be at least 64 × 64 pixels.',
         ]);

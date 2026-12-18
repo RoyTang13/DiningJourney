@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $mappedPlaces = $places->filter(fn ($place) => $place->latitude !== null && $place->longitude !== null && abs($place->latitude) <= 90 && abs($place->longitude) <= 180);
+        $mappedPlaces = $places->filter(fn ($place) => $place->hasValidCoordinates());
         $mapData = $mappedPlaces->map(fn ($place) => ['id' => $place->id, 'name' => $place->name, 'lat' => $place->latitude, 'lng' => $place->longitude])->values();
     @endphp
     <main class="content-page">

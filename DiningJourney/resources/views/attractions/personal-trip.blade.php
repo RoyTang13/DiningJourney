@@ -6,8 +6,13 @@
     <main class="content-page">
         <div class="page-heading">
             <h1>Generate Personal Trip</h1>
-            <p>Find attractions matching your saved interests, then edit your list before viewing directions.</p>
-            <a class="outline-button" href="{{ route('preferences.edit') }}">Edit travel interests</a>
+            <p>Get a suggested visiting order for attractions that match your interests, budget, ratings, reviews, and driving distance.</p>
+            <ol class="trip-steps" aria-label="How to generate a personal trip">
+                <li><strong>1. Choose your interests.</strong> Tell us what you would like to visit.</li>
+                <li><strong>2. Enter a starting location.</strong> Use an address, hotel, or landmark.</li>
+                <li><strong>3. Review the suggestion.</strong> Add the places you want to your attraction list, then view directions.</li>
+            </ol>
+            <a class="outline-button" href="{{ route('preferences.edit') }}">Set or update travel interests</a>
             <a class="outline-button" href="{{ route('selected-attractions.index') }}">My Attraction List</a>
         </div>
         @if ($errors->any())
