@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Place;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,16 +17,24 @@ class FavoriteController extends Controller
         ]);
     }
 
-    public function toggle(Request $request, Place $place): RedirectResponse
+    public function toggle(Request $request, Place $place): JsonResponse|RedirectResponse
     {
         $favorites = $request->user()->favoritePlaces();
+        $isFavorited = $favorites->whereKey($place->id)->exists();
 
-        if ($favorites->whereKey($place->id)->exists()) {
+        if ($isFavorited) {
             $favorites->detach($place->id);
             $message = 'Removed from your favourites.';
         } else {
             $favorites->attach($place->id);
             $message = 'Added to your favourites.';
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'is_favorited' => ! $isFavorited,
+            ]);
         }
 
         return back()->with('status', $message);

@@ -51,7 +51,7 @@ class PersonalTripTest extends TestCase
 
     public function test_candidates_match_interests_locations_and_optional_budget(): void
     {
-        config(['services.google_maps.browser_key' => 'test-browser-key']);
+        config(['services.google_maps.browser_key' => 'test-browser-key', 'services.google_maps.map_id' => 'test-map-id']);
         $user = User::factory()->create(['travel_interests' => ['culture']]);
         Place::factory()->create(['type' => 'attraction', 'name' => 'Suitable Garden', 'tags' => ['culture'], 'price_level' => 2, 'latitude' => 0, 'longitude' => 0]);
         Place::factory()->create(['type' => 'attraction', 'name' => 'Expensive Place', 'tags' => ['culture'], 'price_level' => 4]);
@@ -61,7 +61,15 @@ class PersonalTripTest extends TestCase
 
         $this->actingAs($user)->get(route('personal-trip.index', ['budget' => 2]))->assertOk()
             ->assertSee('Suitable Garden')->assertDontSee('Expensive Place')->assertDontSee('Unknown Location')
-            ->assertDontSee('Different Interest')->assertDontSee('Unrelated Restaurant Place')->assertSee('data-personal-trip', false);
+            ->assertDontSee('Different Interest')->assertDontSee('Unrelated Restaurant Place')
+            ->assertSee('data-personal-trip', false)
+            ->assertSee('data-trip-use-location', false)
+            ->assertSee('data-trip-route-actions', false)
+            ->assertSee('class="trip-stop-image"', false);
+        $this->get(route('personal-trip.index'))->assertOk()
+            ->assertSee('data-trip-map', false)
+            ->assertSee('data-map-id="test-map-id"', false)
+            ->assertSee('Your route will appear here');
         $this->get(route('personal-trip.index', ['budget' => 8]))->assertSessionHasErrors('budget');
     }
 

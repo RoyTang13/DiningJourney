@@ -40,6 +40,8 @@ class SelectedAttractionTest extends TestCase
             ->assertSee('location unavailable')
             ->assertSee('data-complete="0"', false)
             ->assertSee('data-attraction-map', false)
+            ->assertSee('data-route-actions', false)
+            ->assertSee('class="map-stop-image"', false)
             ->assertDontSee('Someone else private place');
     }
 
@@ -69,7 +71,12 @@ class SelectedAttractionTest extends TestCase
         $this->post(route('selected-attractions.store', $place))->assertRedirect();
         $this->post(route('selected-attractions.store', $place))->assertSessionHas('status', 'This attraction is already in your list.');
         $this->assertDatabaseCount('selected_attractions', 1);
-        $this->get(route('selected-attractions.index'))->assertOk()->assertSee('City Garden');
+        $this->get(route('selected-attractions.index'))->assertOk()
+            ->assertSee('City Garden')
+            ->assertSee('journey-count', false)
+            ->assertSee('Remove from list')
+            ->assertSee('Generate my route')
+            ->assertSee('data-start-route-cta', false);
         $this->delete(route('selected-attractions.destroy', $place))->assertRedirect();
         $this->assertDatabaseMissing('selected_attractions', ['user_id' => $user->id, 'place_id' => $place->id]);
     }

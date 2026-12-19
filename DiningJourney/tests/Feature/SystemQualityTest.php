@@ -42,10 +42,16 @@ class SystemQualityTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->get(route('personal-trip.index'))->assertOk()
-            ->assertSee('1. Choose your interests.', false)
-            ->assertSee('2. Enter a starting location.', false)
-            ->assertSee('3. Review the suggestion.', false)
-            ->assertSee('Set or update travel interests');
+            ->assertSee('aria-label="How to plan your trip"', false)
+            ->assertSeeInOrder([
+                'Choose your interests',
+                'Personalize your suggestions.',
+                'Set a starting point',
+                'Enter a place or use your current location.',
+                'Review your route',
+                'Explore the map and save your stops.',
+            ])
+            ->assertSee('Update travel interests');
     }
 
     public function test_restaurant_listing_shows_a_clear_retry_message_when_data_cannot_be_loaded(): void

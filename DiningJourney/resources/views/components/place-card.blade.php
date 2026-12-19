@@ -7,10 +7,13 @@
     @auth
         <form class="favorite-form" action="{{ route('favorites.toggle', $place) }}" method="post">
             @csrf
-            <button class="heart-button {{ $isFavorited ? 'active' : '' }}" type="submit" aria-label="Toggle {{ $place->name }} in favourites">
+            <button class="heart-button {{ $isFavorited ? 'active' : '' }}" type="submit"
+                aria-label="{{ $isFavorited ? 'Remove' : 'Add' }} {{ $place->name }} {{ $isFavorited ? 'from' : 'to' }} favourites"
+                aria-pressed="{{ $isFavorited ? 'true' : 'false' }}">
                 {{ $isFavorited ? '♥' : '♡' }}
             </button>
         </form>
+        <p class="favorite-feedback" data-favorite-feedback role="status" aria-live="polite" hidden></p>
     @else
         <a class="heart-button favorite-link" href="{{ route('login') }}" aria-label="Login to save {{ $place->name }}">♡</a>
     @endauth

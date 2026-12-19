@@ -7,6 +7,66 @@ const menuToggle = document.querySelector('.menu-toggle');
 const navLinks = document.querySelector('.nav-links');
 const searchType = document.querySelector('input[name="type"]');
 
+document.querySelectorAll('.favorite-form').forEach((form) => {
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const button = form.querySelector('.heart-button');
+    const feedback = form.closest('.place-card')?.querySelector('[data-favorite-feedback]');
+    const csrfToken = form.querySelector('input[name="_token"]');
+
+    if (!(button instanceof HTMLButtonElement)
+        || !(feedback instanceof HTMLParagraphElement)
+        || !(csrfToken instanceof HTMLInputElement)) {
+        return;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (button.disabled) {
+            return;
+        }
+
+        button.disabled = true;
+        feedback.hidden = true;
+        feedback.classList.remove('is-error');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken.value,
+                },
+                body: new FormData(form),
+                credentials: 'same-origin',
+            });
+            const result = await response.json();
+
+            if (!response.ok || typeof result.is_favorited !== 'boolean' || typeof result.message !== 'string') {
+                throw new Error('The favourite could not be updated.');
+            }
+
+            button.classList.toggle('active', result.is_favorited);
+            button.setAttribute('aria-pressed', String(result.is_favorited));
+            button.setAttribute(
+                'aria-label',
+                `${result.is_favorited ? 'Remove' : 'Add'} ${button.closest('.place-card').querySelector('h3').textContent.trim()} ${result.is_favorited ? 'from' : 'to'} favourites`,
+            );
+            button.textContent = result.is_favorited ? '♥' : '♡';
+            feedback.textContent = result.message;
+            feedback.hidden = false;
+        } catch {
+            feedback.textContent = 'Could not update your favourite. Please try again.';
+            feedback.classList.add('is-error');
+            feedback.hidden = false;
+        } finally {
+            button.disabled = false;
+        }
+    });
+});
+
 menuToggle?.addEventListener('click', () => {
     const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
     menuToggle.setAttribute('aria-expanded', String(!expanded));
